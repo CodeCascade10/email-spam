@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spam Detector</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="glow-bg"></div>
+
+    <div class="container">
+        <h1 class="title">✉️ Spam Detection</h1>
+        <p class="subtitle">Paste any email text and let the model decide if it’s <span class="ham">HAM</span> or <span class="spam">SPAM</span>.</p>
+
+        <form id="spamForm" class="card">
+            <label for="emailText" class="label">Email content</label>
+            <textarea id="emailText" name="email" rows="7"
+                      placeholder="Hi team, this is a reminder that we have a meeting tomorrow at 11 AM..."></textarea>
+
+            <button type="submit" class="btn-glow">Check Spam</button>
+
+            <div id="result" class="result hidden"></div>
+        </form>
+
+        <p class="footer">Made with ❤️ in Flask</p>
+    </div>
+
+    <script>
+        const form = document.getElementById("spamForm");
+        const resultBox = document.getElementById("result");
+        const textarea = document.getElementById("emailText");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = textarea.value.trim();
+            if (!email) {
+                resultBox.textContent = "Please enter some email text first.";
+                resultBox.className = "result show warning";
+                return;
+            }
+
+            resultBox.textContent = "Analyzing...";
+            resultBox.className = "result show loading";
+
+            try {
+                const res = await fetch("/api/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email })
+                });
+
+                const data = await res.json();
+
+                if (data.error) {
+                    resultBox.textContent = "Error: " + data.error;
+                    resultBox.className = "result show error";
+                    return;
+                }
+
+                if (data.prediction === "spam") {
+                    resultBox.textContent = "🚨 This looks like SPAM!";
+                    resultBox.className = "result show spam-result";
+                } else {
+                    resultBox.textContent = "✅ This looks like HAM (not spam).";
+                    resultBox.className = "result show ham-result";
+                }
+            } catch (err) {
+                resultBox.textContent = "Something went wrong.";
+                resultBox.className = "result show error";
+            }
+        });
+    </script>
+</body>
+</html>
